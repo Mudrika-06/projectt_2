@@ -111,10 +111,10 @@ class ImageGenerationAgent:
     #def run(self, prompt: str, base_image: Image.Image = None):
     def run(self, prompt: str):
         result = self.client.models.generate_images(
-            models_to_try = [
-            'imagen-3.0-fast-generate-001',
-            'imagen-3.0-generate-002'
-        ]
+            model ='imagen-3.0-fast-generate-001',
+            
+           # 'imagen-3.0-generate-002'
+        #]
             prompt=prompt,
             config=types.GenerateImagesConfig(
                 number_of_images=1,
