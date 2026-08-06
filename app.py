@@ -94,7 +94,7 @@ class CopywritingAgent:
         img_converted.save(img_byte_arr, format='JPEG')
         
         response = self.client.models.generate_content(
-            model='gemini-2.5-flash',
+            model='gemini-3.5-flash',
             contents=[
                 types.Part.from_bytes(data=img_byte_arr.getvalue(), mime_type='image/jpeg'),
                 prompt
@@ -112,7 +112,7 @@ class ImageGenerationAgent:
         models_to_try = [
             'imagen-3.0-generate-002',
             'imagen-3.0-fast-generate-001',
-            'gemini-2.5-flash-image'
+            'gemini-3.5-flash-image'
         ]
         
         for model_name in models_to_try:
