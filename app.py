@@ -61,8 +61,52 @@ def query_rag(query_text: str, k: int = 2) -> str:
 # 3. ROBUST AGENT DEFINITIONS
 # -------------------------------------------------------------------
 
+# class CopywritingAgent:
+#     """Agent for analyzing product images + RAG rules to generate scripts."""
+#     def __init__(self, client):
+#         self.client = client
+
+#     def run(self, image: Image.Image, brand: str, product: str, audience: str, tone: str, platform: str, length_sec: int, user_context: str, rag_context: str):
+#         prompt = f"""
+#         You are an expert Ad Strategist. Analyze the product image and generate a complete campaign brief.
+        
+#         Inputs:
+#         - Brand Name: {brand}
+#         - Product Name: {product}
+#         - Target Audience: {audience}
+#         - Tone: {tone}
+#         - Platform: {platform}
+#         - Target Video Length: {length_sec} seconds
+#         - Custom User Notes: {user_context}
+
+#         Retrieved Guidelines:
+#         {rag_context}
+
+#         Provide a structured response containing:
+#         1. **Ad Copy & Caption**: Platform-ready text with hashtags.
+#         2. **Voiceover Script**: Exact spoken script tuned for a {length_sec}-second video.
+#         3. **Image Prompt**: Detailed prompt to generate a studio quality commercial photo.
+#         4. **Video Reel Prompt**: Scene-by-scene motion prompt for a dynamic video.
+#         """
+        
+#         img_converted = image.convert('RGB')
+#         img_byte_arr = io.BytesIO()
+#         img_converted.save(img_byte_arr, format='JPEG')
+        
+#         response = self.client.models.generate_content(
+#             model='gemini-3.5-flash',
+#             contents=[
+#                 types.Part.from_bytes(data=img_byte_arr.getvalue(), mime_type='image/jpeg'),
+#                 prompt
+#             ]
+#         )
+#         return response.text
+
+import time
+from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+
 class CopywritingAgent:
-    """Agent for analyzing product images + RAG rules to generate scripts."""
+    """Agent for analyzing product images + RAG rules to generate scripts with auto-retry on 503 errors."""
     def __init__(self, client):
         self.client = client
 
@@ -92,15 +136,31 @@ class CopywritingAgent:
         img_converted = image.convert('RGB')
         img_byte_arr = io.BytesIO()
         img_converted.save(img_byte_arr, format='JPEG')
+        image_part = types.Part.from_bytes(data=img_byte_arr.getvalue(), mime_type='image/jpeg')
+
+        # Fallback list of models if the main model experiences heavy demand spikes
+        models_to_try = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']
         
-        response = self.client.models.generate_content(
-            model='gemini-3.5-flash',
-            contents=[
-                types.Part.from_bytes(data=img_byte_arr.getvalue(), mime_type='image/jpeg'),
-                prompt
-            ]
-        )
-        return response.text
+        last_exception = None
+        for model_name in models_to_try:
+            # Try up to 3 automatic retries per model with exponential backoff
+            for attempt in range(3):
+                try:
+                    response = self.client.models.generate_content(
+                        model=model_name,
+                        contents=[image_part, prompt]
+                    )
+                    return response.text
+                except Exception as e:
+                    last_exception = e
+                    if "503" in str(e) or "UNAVAILABLE" in str(e):
+                        # Wait 2s, 4s, etc., before retrying
+                        time.sleep(2 ** (attempt + 1))
+                        continue
+                    else:
+                        break  # If non-503 error occurs, break to try fallback model
+
+        raise last_exception
 
 class ImageGenerationAgent:
     """Agent for generating visuals with multi-model fallback."""
