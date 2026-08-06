@@ -95,7 +95,7 @@ class CopywritingAgent:
         img_converted.save(img_byte_arr, format='JPEG')
         
         response = self.client.models.generate_content(
-            model='gemini-2.5-flash',
+            model='gemini-1.5-flash',
             contents=[
                 types.Part.from_bytes(data=img_byte_arr.getvalue(), mime_type='image/jpeg'),
                 prompt
