@@ -96,7 +96,7 @@ class CopywritingAgent:
         image_part = types.Part.from_bytes(data=img_byte_arr.getvalue(), mime_type='image/jpeg')
 
         # Robust model routing sequence
-        models_to_try = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']
+        models_to_try = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3.5-flash']
         last_exception = None
 
         for model_name in models_to_try:
