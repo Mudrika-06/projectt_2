@@ -108,8 +108,8 @@ class ImageGenerationAgent:
     def __init__(self, client):
         self.client = client
         
-    def run(self, prompt: str, base_image: Image.Image = None):
-    #def run(self, prompt: str):
+    #def run(self, prompt: str, base_image: Image.Image = None):
+    def run(self, prompt: str):
         result = self.client.models.generate_images(
             models_to_try = [
             'imagen-3.0-fast-generate-001',
