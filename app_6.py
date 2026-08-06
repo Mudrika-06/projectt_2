@@ -94,8 +94,9 @@ class CopywritingAgent:
         img_byte_arr = io.BytesIO()
         img_converted.save(img_byte_arr, format='JPEG')
         
+        # Valid active multimodal model
         response = self.client.models.generate_content(
-            model='gemini-1.5-pro-latest',
+            model='gemini-2.0-flash',
             contents=[
                 types.Part.from_bytes(data=img_byte_arr.getvalue(), mime_type='image/jpeg'),
                 prompt
@@ -109,19 +110,27 @@ class ImageGenerationAgent:
         self.client = client
         
     def run(self, prompt: str):
-        result = self.client.models.generate_images(
-            model='imagen-3.0-generate-002',
-            prompt=prompt,
-            config=types.GenerateImagesConfig(
-                number_of_images=1,
-                aspect_ratio="9:16",
-                output_mime_type="image/jpeg"
-            )
-        )
-        if result.generated_images:
-            image_bytes = result.generated_images[0].image.image_bytes
-            return Image.open(io.BytesIO(image_bytes))
-        return None
+        # Array of candidate models to attempt in order of availability
+        candidate_models = ['imagen-3.0-fast-generate-001', 'imagen-3.0-generate-002']
+        
+        for model_name in candidate_models:
+            try:
+                result = self.client.models.generate_images(
+                    model=model_name,
+                    prompt=prompt,
+                    config=types.GenerateImagesConfig(
+                        number_of_images=1,
+                        aspect_ratio="9:16",
+                        output_mime_type="image/jpeg"
+                    )
+                )
+                if result.generated_images:
+                    image_bytes = result.generated_images[0].image.image_bytes
+                    return Image.open(io.BytesIO(image_bytes))
+            except Exception:
+                continue  # Try next available model if 404/Unavailable
+                
+        raise Exception("Neither Imagen model variant is accessible under your current API key/region.")
 
 class VoiceGenerationAgent:
     """Agent for converting script into MP3 voiceover."""
@@ -165,13 +174,13 @@ with st.sidebar:
     st.markdown("---")
     st.markdown("### 🛠️ Active Architecture")
     st.markdown("- **RAG Store**: FAISS + MiniLM Embeddings")
-    st.markdown("- **Planner Agent**: Gemini 2.5 Flash")
+    st.markdown("- **Planner Agent**: Gemini 2.0 Flash")
     st.markdown("- **Visual Agent**: Imagen 3")
     st.markdown("- **Audio Agent**: gTTS Engine")
     st.markdown("- **Video Agent**: Google Veo 2.0")
 
 st.title("✨ AI Brand Voice & Ad Generator")
-st.caption("Multi-modal Agentic Pipeline with Gemini 2.5, Imagen 3, and Veo")
+st.caption("Multi-modal Agentic Pipeline with Gemini 2.0, Imagen 3, and Veo")
 
 col_left, col_right = st.columns([1, 1])
 
