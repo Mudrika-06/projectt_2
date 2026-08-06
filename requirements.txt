@@ -5,3 +5,4 @@ gTTS
 sentence-transformers
 faiss-cpu
 numpy
+tenacity
