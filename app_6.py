@@ -94,9 +94,9 @@ class CopywritingAgent:
         img_byte_arr = io.BytesIO()
         img_converted.save(img_byte_arr, format='JPEG')
         
-        # Valid active multimodal model
+        # Using Gemini 3.5 Flash Lite for light, fast agentic generation
         response = self.client.models.generate_content(
-            model='gemini-2.0-flash',
+            model='gemini-3.5-flash-lite',
             contents=[
                 types.Part.from_bytes(data=img_byte_arr.getvalue(), mime_type='image/jpeg'),
                 prompt
@@ -110,7 +110,6 @@ class ImageGenerationAgent:
         self.client = client
         
     def run(self, prompt: str):
-        # Array of candidate models to attempt in order of availability
         candidate_models = ['imagen-3.0-fast-generate-001', 'imagen-3.0-generate-002']
         
         for model_name in candidate_models:
@@ -128,14 +127,13 @@ class ImageGenerationAgent:
                     image_bytes = result.generated_images[0].image.image_bytes
                     return Image.open(io.BytesIO(image_bytes))
             except Exception:
-                continue  # Try next available model if 404/Unavailable
+                continue
                 
-        raise Exception("Neither Imagen model variant is accessible under your current API key/region.")
+        raise Exception("Unable to generate image with available Imagen endpoints.")
 
 class VoiceGenerationAgent:
     """Agent for converting script into MP3 voiceover."""
     def run(self, script_text: str):
-        # Extract plain sentences to prevent TTS parsing errors
         clean_text = script_text.replace("*", "").replace("#", "").strip()
         tts = gTTS(text=clean_text[:500], lang='en', slow=False)
         audio_fp = io.BytesIO()
@@ -174,13 +172,13 @@ with st.sidebar:
     st.markdown("---")
     st.markdown("### 🛠️ Active Architecture")
     st.markdown("- **RAG Store**: FAISS + MiniLM Embeddings")
-    st.markdown("- **Planner Agent**: Gemini 2.0 Flash")
+    st.markdown("- **Planner Agent**: Gemini 3.5 Flash-Lite")
     st.markdown("- **Visual Agent**: Imagen 3")
     st.markdown("- **Audio Agent**: gTTS Engine")
     st.markdown("- **Video Agent**: Google Veo 2.0")
 
 st.title("✨ AI Brand Voice & Ad Generator")
-st.caption("Multi-modal Agentic Pipeline with Gemini 2.0, Imagen 3, and Veo")
+st.caption("Multi-modal Agentic Pipeline with Gemini 3.5 Flash-Lite, Imagen 3, and Veo")
 
 col_left, col_right = st.columns([1, 1])
 
@@ -211,10 +209,9 @@ if st.button("🚀 Generate Multi-Modal Campaign", type="primary"):
         st.error("Please upload a product image.")
     else:
         try:
-            # Initialize Client Safely
             client = genai.Client(api_key=gemini_api_key)
             
-            with st.spinner("🤖 Step 1/3: RAG Retrieval & Campaign Planning..."):
+            with st.spinner("🤖 Step 1/3: RAG Retrieval & Campaign Planning (Gemini 3.5 Flash-Lite)..."):
                 rag_knowledge = query_rag(f"{brand_tone} {platform} {product_name}")
                 copywriter = CopywritingAgent(client)
                 plan_output = copywriter.run(
